@@ -126,6 +126,17 @@ body{background:transparent}
 .burst span{position:absolute;left:0;top:0;animation:boom 2.6s cubic-bezier(.15,.7,.3,1) forwards;opacity:0}
 @keyframes boom{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 260px)) scale(1) rotate(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){.burst{display:none}}
+
+.splash{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:radial-gradient(circle at 50% 45%,#ff8fc4ee,#ff2e8aee 45%,#8b3dffee);opacity:0;transition:opacity .6s;overflow:hidden;cursor:pointer;padding:20px}
+.splash.on{opacity:1}
+.lovetxt{font:400 clamp(64px,15vw,190px)/1.05 Pacifico,cursive;color:#fff;text-shadow:0 8px 0 #b0136a,0 18px 40px #3b0a2e88;animation:pop 1.1s cubic-bezier(.2,1.6,.4,1) both,beatT 1.6s 1.2s ease-in-out infinite;position:relative;z-index:2}
+.lovesub{color:#fff;font:900 clamp(20px,3vw,30px) Nunito,sans-serif;position:relative;z-index:2;animation:pop .8s .6s both}
+.splash .btn{position:relative;z-index:2;font-size:20px;padding:14px 30px;animation:pop .8s 1s both}
+@keyframes pop{from{transform:scale(.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes beatT{0%,100%{transform:scale(1)}15%{transform:scale(1.07)}30%{transform:scale(.98)}45%{transform:scale(1.05)}}
+.rain span{position:absolute;top:-60px;animation:fall linear infinite;opacity:.9}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.lovetxt,.rain span{animation:none}}
 </style>
 </head>
 <body>
@@ -249,6 +260,7 @@ function render(){
   $('#app').innerHTML=h;
   $('#foot').innerHTML=`Ты вошёл(ла) как <b>${esc(nameOf(me))}</b>. <button class="linkbtn" id="switch">Выйти</button>`;
   bind(); if(tab==='wow') bindWow();
+  celebrate();
 }
 
 function renderPick(){
@@ -275,12 +287,12 @@ function renderPick(){
   setTimeout(()=>$('#auth [name=pw]')?.focus(),50);
   $('#auth').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),P=String(f.get('pw'));
     if(!reg){ if(await hashPw(sides[k].login,P,sides[k].salt)!==sides[k].hash){$('#lerr').textContent='Неверный пароль';return}
-      me=k;pickSide=null;sess.set({side:k,hash:sides[k].hash});dirtyQ=dirtyA=false;render();toast(unread()?'Привет, '+L+'! Тебя ждёт новое письмо — нажми на конвертик':'Привет, '+L+'!');setTimeout(capToast,2800);return}
+      me=k;pickSide=null;sess.set({side:k,hash:sides[k].hash});dirtyQ=dirtyA=false;render();if(k==='b')setTimeout(loveSplash,200);toast(unread()?'Привет, '+L+'! Тебя ждёт новое письмо — нажми на конвертик':'Привет, '+L+'!');setTimeout(capToast,2800);return}
     if(P.length<4)return $('#lerr').textContent='Пароль — минимум 4 символа';
     if(P!==String(f.get('pw2')))return $('#lerr').textContent='Пароли не совпадают';
     const salt=Math.random().toString(36).slice(2,12), hash=await hashPw(L,P,salt);
     const ns={...sides,[k]:{login:L,salt,hash}};
-    if(await write('pair/sides',ns)){sides=ns;me=k;pickSide=null;sess.set({side:k,hash});render();toast('Пароль создан. Привет, '+L+'!')}};
+    if(await write('pair/sides',ns)){sides=ns;me=k;pickSide=null;sess.set({side:k,hash});render();if(k==='b')setTimeout(loveSplash,200);toast('Пароль создан. Привет, '+L+'!')}};
 }
 
 function renderMine(){
@@ -460,6 +472,27 @@ function bindWow(){
     if(await saveWow({...wow,places:[...(wow.places||[]),p]})){pick=null;toast('Место добавлено 📍');burst(40);render()}else ps.disabled=false};
 }
 
+
+function loveSplash(){
+  if(document.getElementById('splash'))return;
+  const o=document.createElement('div');o.id='splash';o.className='splash';o.setAttribute('role','dialog');o.setAttribute('aria-label','Я тебя люблю');
+  let rain='';const sym=['❤','💖','💗','💕','💘','🌸','✨'];
+  for(let i=0;i<46;i++)rain+=`<span style="left:${Math.random()*100}%;font-size:${16+Math.random()*34}px;animation-delay:${Math.random()*2.4}s;animation-duration:${2.6+Math.random()*2.4}s">${sym[i%sym.length]}</span>`;
+  o.innerHTML=`<div class="rain">${rain}</div><div class="lovetxt">Я тебя<br>люблю</div><div class="lovesub">— Айхан 💞</div><button class="btn sun" id="splashOk">Я тоже ❤</button>`;
+  document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('on'));
+  setTimeout(()=>burst(120),350);setTimeout(()=>burst(80),1500);
+  const close=()=>{o.classList.remove('on');setTimeout(()=>o.remove(),600)};
+  o.querySelector('#splashOk').onclick=e=>{e.stopPropagation();burst(60);close()};o.onclick=close;setTimeout(close,9000);
+}
+const seenKey=k=>'lq_seen_'+me+'_'+k;
+function seenGet(k){try{return +localStorage.getItem(seenKey(k))||0}catch(e){return 0}}
+function seenSet(k,v){try{localStorage.setItem(seenKey(k),String(v))}catch(e){}}
+function celebrate(){
+  if(!me)return;
+  const mine=qOf(me),theirs=qOf(other(me));
+  if(tab==='answers'&&mine.status==='sent'&&mine.answersStatus==='done'){const t=mine.answeredAt||1;if(t>seenGet('ans')){seenSet('ans',t);setTimeout(()=>burst(110),200)}}
+  if(tab==='forme'&&theirs.status==='sent'){const t=theirs.sentAt||1;if(t>seenGet('q')){seenSet('q',t);setTimeout(()=>burst(90),200)}}
+}
 function capToast(){if(!me)return;const n=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;if(n)toast('💌 Пришло время открыть письмо из прошлого — вкладка «✨ Вау»')}
 let letters={items:[],seen:{}},lettersOpen=false;
 function unread(){if(!me)return 0;const o=other(me),t=(letters.seen||{})[me]||0;return (letters.items||[]).filter(x=>x.from===o&&x.at>t).length}
@@ -492,7 +525,7 @@ function onData(){ if(loaded<4) return; updLoveBtn(); if(lettersOpen) renderLett
   if(!uid) uid=uidLocal();
   if(!db){clearTimeout(timer);$('#app').innerHTML=`<section class="panel big">${heart('#ff2e8a',90)}<h2>Нужно войти</h2><p class="hint">Открой эту страницу, войдя в свой аккаунт Claude, — тогда вопросы будут сохраняться.</p></section>`;return}
   const done=()=>{loaded++;if(loaded===4){clearTimeout(timer);
-    const ss=sess.get(); me=(ss&&sides[ss.side]&&sides[ss.side].hash===ss.hash)?ss.side:null; render();if(me&&unread())setTimeout(()=>toast('Тебя ждёт новое письмо — нажми на конвертик'),600);setTimeout(capToast,1500)}};
+    const ss=sess.get(); me=(ss&&sides[ss.side]&&sides[ss.side].hash===ss.hash)?ss.side:null; render();if(me==='b')setTimeout(loveSplash,300);if(me&&unread())setTimeout(()=>toast('Тебя ждёт новое письмо — нажми на конвертик'),600);setTimeout(capToast,1500)}};
   let f1=false,f2=false,f3=false,f4=false;
   db.doc('wow/main').onSnapshot(s=>{wow=s.exists?{since:'',capsules:[],places:[],...s.data()}:{since:'',capsules:[],places:[]};wowLoaded=true;if(loaded>=4)onData()},()=>{});
   db.doc('letters/all').onSnapshot(s=>{letters=s.exists?{items:[],seen:{},...s.data()}:{items:[],seen:{}};if(!f4){f4=true;done()}else{onData()}},()=>{if(!f4){f4=true;done()}});
