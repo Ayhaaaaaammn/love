@@ -122,7 +122,7 @@ body{background:transparent}
 .plgo{background:none;border:0;color:var(--ink);font:16px Nunito,sans-serif;cursor:pointer;text-align:left;padding:6px 0}
 .hpin{background:none;border:0}.hpin span{font-size:32px;line-height:1;filter:drop-shadow(0 3px 3px #0005);display:block}
 .pop b{font-size:16px}.pd{color:#8a3f73;font-size:13px;margin:2px 0 6px}.ps{white-space:pre-wrap;margin-top:6px}.pimg img{width:100%;border-radius:10px;margin-top:4px;display:block}
-.burst{position:fixed;left:50%;top:55%;z-index:50;pointer-events:none}
+.burst{position:fixed;left:50%;top:55%;z-index:70;pointer-events:none}
 .burst span{position:absolute;left:0;top:0;animation:boom 2.6s cubic-bezier(.15,.7,.3,1) forwards;opacity:0}
 @keyframes boom{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 260px)) scale(1) rotate(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){.burst{display:none}}
@@ -137,6 +137,22 @@ body{background:transparent}
 .rain span{position:absolute;top:-60px;animation:fall linear infinite;opacity:.9}
 @keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.lovetxt,.rain span{animation:none}}
+.tabs.sub{margin:6px 0 16px}.tabs.sub .tab{padding:9px 16px;font-size:15px;min-height:40px}
+.daycard{border-radius:24px;padding:22px;background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;margin-bottom:14px;box-shadow:0 14px 30px -14px #8b3dffaa}
+.daycard.task{background:linear-gradient(135deg,var(--coral),var(--pink) 60%,var(--violet))}
+.dlabel{font-weight:800;font-size:14px;opacity:.9;margin-bottom:6px}.dq{font:800 clamp(20px,3vw,26px)/1.3 Nunito,sans-serif}
+.qa{border-radius:16px;padding:12px 16px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.qa.mine{background:light-dark(#efe4ff,#2a1450)}.qa.theirs{background:linear-gradient(90deg,#fff3c4,#ffe0ef);color:#3b0a2e}.qa.locked{background:light-dark(#fff0f7,#2b0a26);color:var(--soft);font-weight:700}
+.past{border-bottom:2px dashed var(--line);padding:8px 0}
+.donebox{display:flex;gap:10px;flex-wrap:wrap}.dn{padding:10px 16px;border-radius:99px;background:light-dark(#fff0f7,#2b0a26);font-weight:800}.dn.ok{background:#d6f7ec;color:#0b6b52}
+.linkbtn{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:inherit}
+.jarwrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.jar{width:130px;height:160px;border:0;background:none;cursor:pointer;padding:0;transition:transform .2s}.jar:not(:disabled):hover{transform:rotate(-6deg) scale(1.05)}.jar:disabled{opacity:.5;cursor:default}.jar svg{width:100%;height:100%}
+.jar.shake{animation:shake .5s}@keyframes shake{25%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+.paper{margin:16px auto;max-width:520px;background:#fffbe6;color:#3b0a2e;border-radius:6px;padding:22px;font:700 20px/1.5 Nunito,sans-serif;box-shadow:0 18px 30px -16px #0006;transform:rotate(-2deg);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center}
+.songs{display:grid;gap:14px;margin-top:16px}.song{border-left:6px solid var(--c);background:light-dark(#fff7fb,#2b0a26);border-radius:16px;padding:12px 14px}
+.song .meta{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.emb iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:8px;display:block}
 </style>
 </head>
 <body>
@@ -253,13 +269,13 @@ function render(){
   const toAnswer=theirs.status==='sent'&&theirs.answersStatus!=='done';
   const gotAns=mine.status==='sent'&&mine.answersStatus==='done';
   const readyCaps=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;
-  const tabs=[['mine','Мои вопросы',mine.questions.length?mine.questions.length:''],['forme','Вопросы мне',toAnswer?'новые':''],['answers','Ответы на мои',gotAns?'готово':''],['wow','✨ Вау',readyCaps?'💌':'']];
+  const tabs=[['mine','Мои вопросы',mine.questions.length?mine.questions.length:''],['forme','Вопросы мне',toAnswer?'новые':''],['answers','Ответы на мои',gotAns?'готово':''],['us','💞 Для нас',usBadge()],['wow','✨ Вау',readyCaps?'💌':'']];
   let h=`<div class="status">${statusCard(me)}${statusCard(o)}</div>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${tab===t[0]}">${t[1]}${t[2]!==''?`<span class="n">${t[2]}</span>`:''}</button>`).join('')}</div>
-  <section class="panel">${tab==='mine'?renderMine():tab==='forme'?renderForMe():tab==='wow'?renderWow():renderAnswers()}</section>`;
+  <section class="panel">${tab==='mine'?renderMine():tab==='forme'?renderForMe():tab==='wow'?renderWow():tab==='us'?renderUs():renderAnswers()}</section>`;
   $('#app').innerHTML=h;
   $('#foot').innerHTML=`Ты вошёл(ла) как <b>${esc(nameOf(me))}</b>. <button class="linkbtn" id="switch">Выйти</button>`;
-  bind(); if(tab==='wow') bindWow();
+  bind(); if(tab==='wow') bindWow(); if(tab==='us') bindUs();
   celebrate();
 }
 
@@ -493,6 +509,123 @@ function celebrate(){
   if(tab==='answers'&&mine.status==='sent'&&mine.answersStatus==='done'){const t=mine.answeredAt||1;if(t>seenGet('ans')){seenSet('ans',t);setTimeout(()=>burst(110),200)}}
   if(tab==='forme'&&theirs.status==='sent'){const t=theirs.sentAt||1;if(t>seenGet('q')){seenSet('q',t);setTimeout(()=>burst(90),200)}}
 }
+
+/* ===== ДЛЯ НАС: вопрос дня, задание дня, банка комплиментов, музыка ===== */
+const DQ=["Какой момент со мной ты бы хотел(а) прожить ещё раз?","Что ты почувствовал(а), когда впервые увидел(а) меня?","Какая моя привычка тебя умиляет больше всего?","Где бы ты хотел(а) провести с нами идеальный выходной?","Что тебе снилось в последний раз про нас?","Какую песню ты ассоциируешь со мной и почему?","За что ты сегодня благодарен(на) мне?","Какое слово лучше всего описывает наши отношения?","Что бы ты хотел(а), чтобы я делал(а) чаще?","Какой подарок от меня тебе запомнился?","Как ты понимаешь, что я по тебе скучаю?","Что ты сделаешь в первый день, когда мы снова будем рядом?","Какой мой поступок тебя больше всего тронул?","Чему ты научился(ась) благодаря мне?","Если бы мы поехали куда угодно — куда бы ты выбрал(а)?","Что тебя во мне удивило, когда ты узнал(а) меня лучше?","Какое у тебя самое тёплое воспоминание о нас?","Какой фильм ты хотел(а) бы посмотреть со мной?","Что для тебя значит «быть рядом», когда мы далеко?","Какая твоя любимая часть нашего общения в течение дня?","Опиши меня тремя словами.","Как ты представляешь наш дом в будущем?","Что тебя сегодня порадовало?","Чего ты больше всего боишься в отношениях — и как я могу помочь?","Какую нашу традицию ты бы хотел(а) придумать?","Какое блюдо ты хочешь приготовить со мной вместе?","Что ты чувствуешь, когда видишь моё сообщение?","Какой комплимент от меня ты помнишь до сих пор?","Что бы ты написал(а) мне в письме через 10 лет?","Какая черта характера у нас общая?","Что тебе нравится в моей внешности больше всего?","В какой момент ты понял(а), что я тебе дорог(а)?","Какой у нас был самый смешной момент?","Как бы ты хотел(а) провести нашу годовщину?","Что тебя успокаивает, когда тебе плохо?","Какую мечту ты хочешь исполнить вместе со мной?","Как ты хочешь, чтобы я поддерживал(а) тебя в трудный день?","Что ты обычно делаешь перед сном, думая обо мне?","Какой запах напоминает тебе обо мне?","Какой вопрос ты давно хотел(а) мне задать?","Что бы ты изменил(а) в нашем общении на расстоянии?","Какое твоё самое сильное желание на ближайший месяц?","Как ты думаешь, какими мы будем через 5 лет?","Чем я тебя вдохновляю?","Какой день из нашего знакомства был самым важным?","Что тебе нравится больше: утренние или вечерние разговоры со мной? Почему?","Какую мою фотографию ты любишь больше всего?","О чём ты мечтаешь, когда скучаешь по мне?","Что для тебя идеальное свидание онлайн?","Какой самый романтичный поступок ты хотел(а) бы совершить для меня?","Что делает тебя счастливым(ой) прямо сейчас?","Какой мой голос тебе нравится больше — сонный или весёлый?","Где ты хотел(а) бы, чтобы мы впервые встретили Новый год вместе?","Что тебе хочется мне сказать, но ты стесняешься?","Какая моя фраза тебе запомнилась?","Как ты обычно рассказываешь обо мне друзьям?","Что в нас самое особенное?","Какое прикосновение от меня ты ждёшь больше всего при встрече?","Что тебя заводит в нашей переписке?","Какую ночь вместе ты представляешь чаще всего?"];
+const DT=[
+ ['💕','Любовь','Напиши мне 5 причин, почему ты меня любишь — каждую отдельным сообщением в течение дня.'],
+ ['💕','Любовь','Запиши голосовое: расскажи, как прошёл бы наш идеальный день вместе.'],
+ ['💕','Любовь','Пожелайте друг другу доброй ночи по видеосвязи и не кладите трубку, пока один не уснёт.'],
+ ['💕','Любовь','Отправь мне фото того, что сегодня напомнило тебе обо мне.'],
+ ['💕','Любовь','Напишите друг другу письмо в будущее во вкладке «✨ Вау» — откроется в следующем месяце.'],
+ ['💕','Любовь','Сделайте скриншот ваших самых первых сообщений и вспомните, что тогда чувствовали.'],
+ ['💕','Любовь','Положи в банку комплиментов 3 новые записки для меня.'],
+ ['💕','Любовь','Скажи мне по видео то, что обычно стесняешься сказать.'],
+ ['🎮','Вместе онлайн','Посмотрите один фильм одновременно — запустите по счёту «три» и обсуждайте в чате.'],
+ ['🎮','Вместе онлайн','Поиграйте в онлайн-игру вдвоём (например, «Крокодил», шахматы или skribbl.io).'],
+ ['🎮','Вместе онлайн','Приготовьте одно и то же блюдо по видеосвязи и поужинайте «вместе».'],
+ ['🎮','Вместе онлайн','Устройте свидание по видео: оденьтесь красиво, зажгите свечу, налейте чай или вино.'],
+ ['🎮','Вместе онлайн','Сыграйте в «20 вопросов»: один загадывает, другой угадывает.'],
+ ['🎮','Вместе онлайн','Сделайте совместный плейлист: каждый добавляет по 3 песни во вкладку «Наша музыка».'],
+ ['🎮','Вместе онлайн','Прогуляйтесь одновременно по своим городам на видеосвязи и покажите друг другу улицы.'],
+ ['🎮','Вместе онлайн','Пройдите онлайн-тест «Насколько хорошо вы знаете друг друга» и сравните ответы.'],
+ ['🎨','Творчество','Нарисуй мой портрет за 5 минут и пришли фото — оценим вместе 😄'],
+ ['🎨','Творчество','Придумай для меня новое милое прозвище и объясни, почему оно.'],
+ ['🎨','Творчество','Составь список из 10 мест, куда мы поедем вместе, и пришли мне.'],
+ ['🎨','Творчество','Напиши короткое стихотворение (хотя бы 4 строки) про нас.'],
+ ['🎨','Творчество','Сделай коллаж из наших общих фото и поставь на заставку.'],
+ ['💬','Разговор','Расскажите друг другу о своём детстве: самое смешное воспоминание.'],
+ ['💬','Разговор','Обсудите план нашей следующей встречи до мелочей: что будем делать первым делом?'],
+ ['💬','Разговор','Поговорите о мечтах: где вы хотите жить через 5 лет?'],
+ ['💬','Разговор','Расскажите, что вас сегодня расстроило, а что порадовало — и просто послушайте друг друга.'],
+ ['💬','Разговор','Ответьте честно: что я могу делать, чтобы тебе было легче на расстоянии?'],
+ ['🔥','Интимное','Напиши мне, какое моё прикосновение ты вспоминаешь чаще всего.'],
+ ['🔥','Интимное','Отправь мне фото в образе, в котором ты чувствуешь себя самым(ой) соблазнительным(ой) 😏'],
+ ['🔥','Интимное','Опиши в сообщении, как пройдёт наша первая ночь после встречи.'],
+ ['🔥','Интимное','Расскажи об одной своей фантазии, о которой я ещё не знаю.'],
+ ['🔥','Интимное','Запиши мне голосовое шёпотом — что бы ты сделал(а), будь я рядом прямо сейчас.'],
+ ['🔥','Интимное','Поиграйте в «Правда или действие» по видео — только для двоих 🔥'],
+ ['🔥','Интимное','Каждый пишет 3 вещи, которые хочет попробовать вместе. Сравните — где совпало?'],
+ ['🔥','Интимное','Весь день флиртуйте только намёками — без прямых слов. Кто первый сдастся?'],
+ ['🔥','Интимное','Скажи, какая часть моего тела тебе нравится больше всего и почему.'],
+ ['😂','Весело','Отправьте друг другу самое неудачное своё фото из галереи.'],
+ ['😂','Весело','Говорите весь вечер только с акцентом по видео 😂'],
+ ['😂','Весело','Пришли мне мем, который описывает наши отношения.'],
+ ['😂','Весело','Повторите по видео танец из TikTok — каждый у себя дома.'],
+ ['🎁','Сюрприз','Закажи мне маленький сюрприз с доставкой (цветы, сладость, записку).'],
+ ['🎁','Сюрприз','Спрячь в банку комплиментов записку с секретом — пусть я найду её сам(а).'],
+ ['🎁','Сюрприз','Запиши видео-открытку «просто так» и отправь неожиданно.']];
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayNum=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+function seeded(n,len,salt){const g=(a,b)=>b?g(b,a%b):a;let st=Math.floor(len*0.618)+salt;while(g(st,len)!==1)st++;return ((n*st+salt*11)%len+len)%len}
+let daily={qa:{},done:{}},jar={notes:[]},music={songs:[]},usTab='q';
+const todayQ=()=>DQ[seeded(dayNum(),DQ.length,7)];
+const todayT=()=>DT[seeded(dayNum(),DT.length,13)];
+async function saveDaily(n){const keys=Object.keys(n.qa||{}).sort().slice(-90),dk=Object.keys(n.done||{}).sort().slice(-90);
+  const d={qa:Object.fromEntries(keys.map(k=>[k,n.qa[k]])),done:Object.fromEntries(dk.map(k=>[k,n.done[k]]))};if(await write('daily/main',d)){daily=d;return true}return false}
+function usBadge(){if(!me)return '';const k=dayKey(),mine=((daily.qa||{})[k]||{})[me];const notes=(jar.notes||[]).filter(n=>n.to===me&&!n.drawnAt).length;return !mine?'новое':notes?'💌':''}
+function ytId(u){const m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);return m?m[1]:null}
+function spot(u){const m=String(u).match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/);return m?m:null}
+function ymus(u){const m=String(u).match(/music\.yandex\.\w+\/album\/(\d+)\/track\/(\d+)/);return m?m:null}
+function embed(u){const y=ytId(u);if(y)return `<iframe src="https://www.youtube-nocookie.com/embed/${y}" title="YouTube" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const s=spot(u);if(s)return `<iframe src="https://open.spotify.com/embed/${s[1]}/${s[2]}" title="Spotify" style="height:152px" allow="encrypted-media" loading="lazy"></iframe>`;
+  const ya=ymus(u);if(ya)return `<iframe src="https://music.yandex.ru/iframe/track/${ya[2]}/${ya[1]}" title="Яндекс Музыка" style="height:180px" loading="lazy"></iframe>`;
+  return /^https:\/\//.test(u)?`<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">▶ Открыть песню</a>`:''}
+
+function renderUs(){
+  const o=other(me),k=dayKey(),qa=(daily.qa||{})[k]||{},my=qa[me],their=qa[o];
+  const t=todayT(),dn=((daily.done||{})[k])||{};
+  const left=(jar.notes||[]).filter(n=>n.to===me&&!n.drawnAt).length, wrote=(jar.notes||[]).filter(n=>n.from===me);
+  const sub=[['q','❓ Вопрос дня'],['t','🎯 Задание дня'],['j','🫙 Банка'],['m','🎵 Музыка']];
+  let h=`<h2>💞 Для нас</h2><p class="hint">Каждый день — новый вопрос и новое задание для вас двоих.</p>
+  <div class="tabs sub">${sub.map(s=>`<button class="tab" data-us="${s[0]}" aria-selected="${usTab===s[0]}">${s[1]}</button>`).join('')}</div>`;
+  if(usTab==='q'){
+    const past=Object.keys(daily.qa||{}).filter(x=>x<k).sort().reverse().slice(0,10);
+    h+=`<div class="daycard"><div class="dlabel">Вопрос на ${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div><div class="dq">${esc(todayQ())}</div></div>
+    ${my?`<div class="qa mine"><b>Ты:</b> ${esc(my)}</div>`:`<textarea id="dqA" maxlength="1500" rows="3" placeholder="Твой ответ…"></textarea><div class="actions"><button class="btn pink" id="dqSend">Ответить</button><span class="note">Ответ ${esc(nameOf(o))} откроется после твоего.</span></div>`}
+    ${their?(my?`<div class="qa theirs"><b>${esc(nameOf(o))}:</b> ${esc(their)}</div>`:`<div class="qa locked">🔒 ${esc(nameOf(o))} уже ответил(а)! Ответь сам(а), чтобы увидеть.</div>`):(my?`<div class="qa locked">⏳ ${esc(nameOf(o))} ещё не ответил(а).</div>`:'')}
+    ${past.length?`<details class="mini"><summary>Прошлые вопросы</summary>${past.map(d=>{const x=daily.qa[d]||{};return `<div class="past"><div class="note">${esc(d.split('-').reverse().join('.'))}</div>${x[me]&&x[o]?`<div><b>Ты:</b> ${esc(x[me])}</div><div><b>${esc(nameOf(o))}:</b> ${esc(x[o])}</div>`:`<div class="note">${x[me]?'Ответ '+esc(nameOf(o))+' не пришёл':'Ты не ответил(а)'}</div>`}</div>`}).join('')}</details>`:''}`;
+  } else if(usTab==='t'){
+    const streak=(()=>{let n=0;const d=new Date();for(let i=0;i<365;i++){const kk=dayKey(d);const x=(daily.done||{})[kk]||{};if(x.a&&x.b)n++;else if(i>0)break;d.setDate(d.getDate()-1)}return n})();
+    h+=`<div class="daycard task"><div class="dlabel">${t[0]} ${esc(t[1])} · задание на сегодня</div><div class="dq">${esc(t[2])}</div></div>
+    <div class="donebox">${['a','b'].map(s=>`<div class="dn ${dn[s]?'ok':''}">${dn[s]?'✅':'⬜'} ${esc(nameOf(s))}</div>`).join('')}</div>
+    <div class="actions">${dn[me]?`<span class="note">Ты отметил(а) задание выполненным 💪</span><button class="linkbtn" id="tUndo">отменить</button>`:`<button class="btn pink" id="tDone">Мы сделали это!</button>`}</div>
+    ${streak?`<p class="cntsub">🔥 Серия: <b>${streak}</b> ${pl(streak,'день','дня','дней')} подряд вместе выполняете задания</p>`:''}
+    <p class="note">Новое задание появляется каждый день в полночь. Темы чередуются: любовь, онлайн-свидания, разговоры, творчество, веселье, сюрпризы и немного 🔥.</p>`;
+  } else if(usTab==='j'){
+    h+=`<div class="jarwrap"><button class="jar" id="jarBtn" ${left?'':'disabled'} aria-label="Достать записку"><svg viewBox="0 0 120 150"><rect x="30" y="6" width="60" height="16" rx="5" fill="#ffc93c"/><path d="M26 26h68c6 0 10 4 10 10v92c0 10-8 18-18 18H34c-10 0-18-8-18-18V36c0-6 4-10 10-10z" fill="#ffffffcc" stroke="#ff2e8a" stroke-width="4"/>${Array.from({length:Math.min(left,12)},(_,i)=>`<rect x="${28+(i%4)*16}" y="${118-Math.floor(i/4)*16}" width="14" height="10" rx="2" fill="${['#ff2e8a','#8b3dff','#ffc93c','#ff7a59'][i%4]}" transform="rotate(${(i*37)%40-20} ${35+(i%4)*16} ${123-Math.floor(i/4)*16})"/>`).join('')}<text x="60" y="80" text-anchor="middle" font-size="22">💌</text></svg></button>
+     <div><b style="font-size:20px">${left?`В банке ${left} ${pl(left,'записка','записки','записок')} от ${esc(nameOf(o))}`:'Банка пока пустая'}</b><p class="hint">${left?'Нажми на банку — выпадет случайная записка.':esc(nameOf(o))+' ещё не положил(а) записок. Попроси 😉'}</p></div></div>
+     <div id="drawn"></div>
+     <h4>Положить записку для ${esc(nameOf(o))}</h4><textarea id="jText" maxlength="500" rows="2" placeholder="Комплимент, тёплые слова, воспоминание…"></textarea>
+     <div class="actions"><button class="btn sun" id="jAdd">Положить в банку</button><span class="note">Ты положил(а): ${wrote.length}, ${esc(nameOf(o))} достал(а): ${wrote.filter(n=>n.drawnAt).length}</span></div>
+     ${(jar.notes||[]).filter(n=>n.to===me&&n.drawnAt).length?`<details class="mini"><summary>Уже прочитанные записки</summary>${(jar.notes||[]).filter(n=>n.to===me&&n.drawnAt).sort((a,b)=>b.drawnAt-a.drawnAt).map(n=>`<div class="qa theirs">${esc(n.text)}</div>`).join('')}</details>`:''}`;
+  } else {
+    const songs=(music.songs||[]).slice().sort((a,b)=>b.at-a.at);
+    h+=`<p class="hint">Добавляйте ссылки на ваши песни: YouTube, Spotify или Яндекс Музыка — они будут играть прямо здесь.</p>
+     <div style="display:grid;gap:10px"><input type="text" id="mUrl" placeholder="Ссылка на песню (YouTube / Spotify / Яндекс Музыка)"><input type="text" id="mTitle" maxlength="100" placeholder="Название (например: Наша песня с первого свидания)"><input type="text" id="mNote" maxlength="200" placeholder="Почему эта песня (необязательно)">
+     <div class="actions" style="margin:0"><button class="btn pink" id="mAdd">Добавить в плейлист</button><span class="note" id="mErr"></span></div></div>
+     <div class="songs">${songs.map(s=>`<div class="song" style="--c:${COL[s.from]}"><div class="meta"><span><b>${esc(s.title||'Песня')}</b> · добавил(а) ${s.from===me?'ты':esc(nameOf(s.from))}</span>${s.from===me?`<button class="rm" data-srm="${esc(s.id)}">Удалить</button>`:''}</div>${s.note?`<div class="note">${esc(s.note)}</div>`:''}<div class="emb">${embed(s.url)}</div></div>`).join('')||'<p class="note">Плейлист пустой — добавьте первую песню!</p>'}</div>`;
+  }
+  return h;
+}
+function bindUs(){
+  document.querySelectorAll('[data-us]').forEach(b=>b.onclick=()=>{usTab=b.dataset.us;render()});
+  const k=dayKey();
+  const ds=$('#dqSend');if(ds)ds.onclick=async()=>{const v=$('#dqA').value.trim();if(!v)return toast('Напиши ответ');const qa={...(daily.qa||{})};qa[k]={...(qa[k]||{}),[me]:v};
+    if(await saveDaily({...daily,qa})){toast('Ответ сохранён');if(qa[k][other(me)])burst(80);render()}};
+  const td=$('#tDone');if(td)td.onclick=async()=>{const done={...(daily.done||{})};done[k]={...(done[k]||{}),[me]:Date.now()};if(await saveDaily({...daily,done})){burst(done[k][other(me)]?120:50);toast(done[k][other(me)]?'Задание выполнено вместе! 🎉':'Отмечено! Ждём отметку '+nameOf(other(me)));render()}};
+  const tu=$('#tUndo');if(tu)tu.onclick=async()=>{const done={...(daily.done||{})};const x={...(done[k]||{})};delete x[me];done[k]=x;if(await saveDaily({...daily,done}))render()};
+  const jb=$('#jarBtn');if(jb)jb.onclick=async()=>{const pool=(jar.notes||[]).filter(n=>n.to===me&&!n.drawnAt);if(!pool.length)return;const n=pool[Math.floor(Math.random()*pool.length)];
+    jb.classList.add('shake');burst(70);const notes=(jar.notes||[]).map(x=>x.id===n.id?{...x,drawnAt:Date.now()}:x);
+    if(await write('jar/all',{notes})){jar={notes};render();$('#drawn').innerHTML=`<div class="paper">${esc(n.text)}<div class="note" style="margin-top:6px">— ${esc(nameOf(n.from))}</div></div>`}};
+  const ja=$('#jAdd');if(ja)ja.onclick=async()=>{const v=$('#jText').value.trim();if(!v)return toast('Записка пустая');const notes=[...(jar.notes||[]),{id:uidn('n'),from:me,to:other(me),text:v,at:Date.now(),drawnAt:0}].slice(-400);
+    if(await write('jar/all',{notes})){jar={notes};toast('Записка в банке 💌');render()}};
+  const ma=$('#mAdd');if(ma)ma.onclick=async()=>{const u=$('#mUrl').value.trim();if(!/^https:\/\//.test(u))return $('#mErr').textContent='Вставь ссылку, начинающуюся с https://';
+    const songs=[...(music.songs||[]),{id:uidn('s'),from:me,url:u,title:$('#mTitle').value.trim(),note:$('#mNote').value.trim(),at:Date.now()}].slice(-200);
+    if(await write('music/all',{songs})){music={songs};toast('Песня добавлена 🎵');render()}};
+  document.querySelectorAll('[data-srm]').forEach(b=>b.onclick=()=>ask('Удалить песню?','Она пропадёт из плейлиста.',async()=>{const songs=(music.songs||[]).filter(s=>s.id!==b.dataset.srm);if(await write('music/all',{songs})){music={songs};render()}}));
+}
+
 function capToast(){if(!me)return;const n=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;if(n)toast('💌 Пришло время открыть письмо из прошлого — вкладка «✨ Вау»')}
 let letters={items:[],seen:{}},lettersOpen=false;
 function unread(){if(!me)return 0;const o=other(me),t=(letters.seen||{})[me]||0;return (letters.items||[]).filter(x=>x.from===o&&x.at>t).length}
@@ -518,7 +651,7 @@ $('#lSend').onclick=async()=>{const txt=$('#lText').value.trim();if(!txt)return 
 function onData(){ if(loaded<4) return; updLoveBtn(); if(lettersOpen) renderLetters(); const ae=document.activeElement; if(ae&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT')&&me) return; if(me&&tab==='wow'&&document.querySelector('#capForm[open],#plForm[open]')) return; render(); }
 
 (async()=>{
-  const h=location.hash.slice(1); if(['mine','forme','answers','wow'].includes(h)) tab=h;
+  const h=location.hash.slice(1); if(['mine','forme','answers','wow','us'].includes(h)) tab=h;
   const timer=setTimeout(()=>{if(loaded<4){$('#loading').textContent='Не получается связаться с хранилищем. Проверь, что ты вошёл(ла) в Claude и открыл(а) ссылку, которой поделились.'}},10000);
   db=await claude.use('db'); user=await claude.use('user');
   try{uid=user?await user.id():null}catch(e){uid=null}
@@ -527,6 +660,8 @@ function onData(){ if(loaded<4) return; updLoveBtn(); if(lettersOpen) renderLett
   const done=()=>{loaded++;if(loaded===4){clearTimeout(timer);
     const ss=sess.get(); me=(ss&&sides[ss.side]&&sides[ss.side].hash===ss.hash)?ss.side:null; render();if(me==='b')setTimeout(loveSplash,300);if(me&&unread())setTimeout(()=>toast('Тебя ждёт новое письмо — нажми на конвертик'),600);setTimeout(capToast,1500)}};
   let f1=false,f2=false,f3=false,f4=false;
+  const sub=(p,f)=>db.doc(p).onSnapshot(x=>{f(x.exists?x.data():null);if(loaded>=4)onData()},()=>{});
+  sub('daily/main',d=>{daily={qa:{},done:{},...(d||{})}});sub('jar/all',d=>{jar={notes:[],...(d||{})}});sub('music/all',d=>{music={songs:[],...(d||{})}});
   db.doc('wow/main').onSnapshot(s=>{wow=s.exists?{since:'',capsules:[],places:[],...s.data()}:{since:'',capsules:[],places:[]};wowLoaded=true;if(loaded>=4)onData()},()=>{});
   db.doc('letters/all').onSnapshot(s=>{letters=s.exists?{items:[],seen:{},...s.data()}:{items:[],seen:{}};if(!f4){f4=true;done()}else{onData()}},()=>{if(!f4){f4=true;done()}});
   db.doc('pair/sides').onSnapshot(s=>{sides=s.exists?{...s.data()}:{};if(!f1){f1=true;done()}else{{const ss=sess.get();if(me&&(!sides[me]||!ss||sides[me].hash!==ss.hash)){me=null}}onData()}},()=>{if(!f1){f1=true;done()}});
