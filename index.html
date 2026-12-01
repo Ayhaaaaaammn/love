@@ -103,6 +103,29 @@ body{background:transparent}
 @media(max-width:700px){.hero{min-height:56vh;align-items:flex-end;background:linear-gradient(0deg,rgba(255,46,138,.85) 0%,rgba(139,61,255,.45) 45%,rgba(0,0,0,0) 80%)}.art{display:none}}
 @media(max-width:700px){.hero-in{grid-template-columns:1fr}.art{max-width:260px;grid-row:1}.status,.pick{grid-template-columns:1fr}}
 @media(max-width:420px){.q{grid-template-columns:36px minmax(0,1fr) auto}.num{width:34px;height:34px}}
+.wowblock{border-top:2px dashed var(--line);padding-top:18px;margin-top:18px}
+.wowblock h3{font-size:24px;margin:0 0 6px;font-weight:900}.wowblock h4{margin:14px 0 6px;font-size:17px}
+.cnt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0}
+.cc{background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:0 10px 24px -12px #b0136aaa}
+.cc b{display:block;font:400 clamp(26px,5vw,44px)/1.1 Pacifico,cursive}.cc span{font-size:13px;font-weight:800;opacity:.9}
+.cntsub{text-align:center;font-size:17px;margin:6px 0}
+@media(max-width:560px){.cnt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mini{margin-top:10px}.mini summary{cursor:pointer;color:var(--soft);font-weight:800;list-style:none}.mini summary::-webkit-details-marker{display:none}
+.cap{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start;padding:14px;border-radius:20px;margin:10px 0;background:light-dark(#fff3f9,#2b0a26);border:2px solid var(--line)}
+.cap.ready{border-color:var(--pink);box-shadow:0 0 0 4px #ff2e8a33}.cap.locked{background:repeating-linear-gradient(45deg,light-dark(#fff3f9,#2b0a26) 0 14px,light-dark(#ffe6f2,#330d2d) 14px 28px)}
+.seal{font-size:38px;line-height:1;text-align:center}.seal.pulse{animation:beat 1.2s infinite}
+.cd{font:900 22px Nunito,sans-serif;color:var(--pink);letter-spacing:.5px}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:800 14px Nunito,sans-serif;cursor:pointer;min-height:40px}
+.rm{background:none;border:0;color:var(--soft);cursor:pointer;font:700 13px Nunito,sans-serif;text-decoration:underline;padding:4px 0}
+.map{height:min(60vh,440px);border-radius:22px;overflow:hidden;border:3px solid var(--line);margin:8px 0 12px;background:var(--line)}
+.plist{display:grid;gap:4px}.pl{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.plgo{background:none;border:0;color:var(--ink);font:16px Nunito,sans-serif;cursor:pointer;text-align:left;padding:6px 0}
+.hpin{background:none;border:0}.hpin span{font-size:32px;line-height:1;filter:drop-shadow(0 3px 3px #0005);display:block}
+.pop b{font-size:16px}.pd{color:#8a3f73;font-size:13px;margin:2px 0 6px}.ps{white-space:pre-wrap;margin-top:6px}.pimg img{width:100%;border-radius:10px;margin-top:4px;display:block}
+.burst{position:fixed;left:50%;top:55%;z-index:50;pointer-events:none}
+.burst span{position:absolute;left:0;top:0;animation:boom 2.6s cubic-bezier(.15,.7,.3,1) forwards;opacity:0}
+@keyframes boom{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 260px)) scale(1) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}
 </style>
 </head>
 <body>
@@ -213,17 +236,19 @@ function statusCard(s){
 
 function render(){
   setTimeout(updLoveBtn,0);
+  if(wowMap){try{wowMap.remove()}catch(e){}wowMap=null;pickMarker=null}
   if(!me){renderPick();return}
   const o=other(me), mine=qOf(me), theirs=qOf(o);
   const toAnswer=theirs.status==='sent'&&theirs.answersStatus!=='done';
   const gotAns=mine.status==='sent'&&mine.answersStatus==='done';
-  const tabs=[['mine','Мои вопросы',mine.questions.length?mine.questions.length:''],['forme','Вопросы мне',toAnswer?'новые':''],['answers','Ответы на мои',gotAns?'готово':'']];
+  const readyCaps=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;
+  const tabs=[['mine','Мои вопросы',mine.questions.length?mine.questions.length:''],['forme','Вопросы мне',toAnswer?'новые':''],['answers','Ответы на мои',gotAns?'готово':''],['wow','✨ Вау',readyCaps?'💌':'']];
   let h=`<div class="status">${statusCard(me)}${statusCard(o)}</div>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${tab===t[0]}">${t[1]}${t[2]!==''?`<span class="n">${t[2]}</span>`:''}</button>`).join('')}</div>
-  <section class="panel">${tab==='mine'?renderMine():tab==='forme'?renderForMe():renderAnswers()}</section>`;
+  <section class="panel">${tab==='mine'?renderMine():tab==='forme'?renderForMe():tab==='wow'?renderWow():renderAnswers()}</section>`;
   $('#app').innerHTML=h;
   $('#foot').innerHTML=`Ты вошёл(ла) как <b>${esc(nameOf(me))}</b>. <button class="linkbtn" id="switch">Выйти</button>`;
-  bind();
+  bind(); if(tab==='wow') bindWow();
 }
 
 function renderPick(){
@@ -250,7 +275,7 @@ function renderPick(){
   setTimeout(()=>$('#auth [name=pw]')?.focus(),50);
   $('#auth').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),P=String(f.get('pw'));
     if(!reg){ if(await hashPw(sides[k].login,P,sides[k].salt)!==sides[k].hash){$('#lerr').textContent='Неверный пароль';return}
-      me=k;pickSide=null;sess.set({side:k,hash:sides[k].hash});dirtyQ=dirtyA=false;render();toast(unread()?'Привет, '+L+'! Тебя ждёт новое письмо — нажми на конвертик':'Привет, '+L+'!');return}
+      me=k;pickSide=null;sess.set({side:k,hash:sides[k].hash});dirtyQ=dirtyA=false;render();toast(unread()?'Привет, '+L+'! Тебя ждёт новое письмо — нажми на конвертик':'Привет, '+L+'!');setTimeout(capToast,2800);return}
     if(P.length<4)return $('#lerr').textContent='Пароль — минимум 4 символа';
     if(P!==String(f.get('pw2')))return $('#lerr').textContent='Пароли не совпадают';
     const salt=Math.random().toString(36).slice(2,12), hash=await hashPw(L,P,salt);
@@ -310,6 +335,132 @@ function bind(){
 }
 
 
+
+/* ===== ВАУ-РАЗДЕЛ ===== */
+let wow={since:'',capsules:[],places:[]}, wowLoaded=false, phCache={}, wowMap=null;
+const uidn=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function burst(n=70){
+  const box=document.createElement('div');box.className='burst';
+  const sym=['❤','💖','💗','💕','✨','💘','🌸'],cols=['#ff2e8a','#ffc93c','#8b3dff','#ff7a59','#18c29c','#fff'];
+  for(let i=0;i<n;i++){const s=document.createElement('span');const a=Math.random()*Math.PI*2,d=160+Math.random()*420;
+    s.textContent=Math.random()<.7?sym[i%sym.length]:'■';s.style.color=cols[i%cols.length];
+    s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',(Math.sin(a)*d-120)+'px');
+    s.style.setProperty('--r',(Math.random()*720-360)+'deg');s.style.fontSize=(14+Math.random()*26)+'px';s.style.animationDelay=(Math.random()*.25)+'s';box.appendChild(s)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),3200);
+}
+async function saveWow(n){const d={since:n.since||'',met:n.met||'',capsules:n.capsules||[],places:n.places||[]};if(await write('wow/main',d)){wow=d;return true}return false}
+function together(){
+  if(!wow.since) return null;const s=new Date(wow.since);if(isNaN(s))return null;const now=new Date();if(now<s)return null;
+  let y=now.getFullYear()-s.getFullYear(),m=now.getMonth()-s.getMonth(),d=now.getDate()-s.getDate();
+  let t=new Date(now);let h=now.getHours()-s.getHours(),mi=now.getMinutes()-s.getMinutes(),se=now.getSeconds()-s.getSeconds();
+  if(se<0){se+=60;mi--} if(mi<0){mi+=60;h--} if(h<0){h+=24;d--}
+  if(d<0){m--;d+=new Date(now.getFullYear(),now.getMonth(),0).getDate()} if(m<0){y--;m+=12}
+  const days=Math.floor((now-s)/864e5);
+  let ann=new Date(s);ann.setFullYear(now.getFullYear());if(ann<=now)ann.setFullYear(now.getFullYear()+1);
+  return {y,m,d,h,mi,se,days,annIn:Math.ceil((ann-now)/864e5),annN:ann.getFullYear()-s.getFullYear()};
+}
+const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const n1=n%10;return n>10&&n<20?c:n1>1&&n1<5?b:n1===1?a:c};
+function cntHTML(){const t=together();
+  if(!t) return `<p class="hint">Укажите дату, с которой вы вместе, — и тут побегут годы, месяцы и секунды вашей любви.</p>`;
+  const cell=(v,l)=>`<div class="cc"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="cnt">${cell(t.y,pl(t.y,'год','года','лет'))}${cell(t.m,pl(t.m,'месяц','месяца','месяцев'))}${cell(t.d,pl(t.d,'день','дня','дней'))}${cell(t.h,'ч')}${cell(t.mi,'мин')}${cell(t.se,'сек')}</div>
+  <p class="cntsub">Это уже <b>${t.days}</b> ${pl(t.days,'день','дня','дней')} вместе 💞 · До ${t.annN}-й годовщины: <b>${t.annIn}</b> ${pl(t.annIn,'день','дня','дней')}</p>${metHTML()}`;}
+function metHTML(){if(!wow.met)return '';const m=new Date(wow.met);if(isNaN(m))return '';const n=Math.floor((Date.now()-m)/864e5);return `<p class="cntsub" style="font-size:15px;color:var(--soft)">🌷 Знакомы с ${m.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})} — уже <b>${n}</b> ${pl(n,'день','дня','дней')}</p>`}
+setInterval(()=>{const e=document.getElementById('cntBox');if(e)e.innerHTML=cntHTML();document.querySelectorAll('[data-cd]').forEach(x=>x.textContent=cdText(+x.dataset.cd))},1000);
+function cdText(ts){let s=Math.max(0,Math.floor((ts-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
+  return (d?d+' д ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+const fdt=ts=>{try{return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+
+function renderWow(){
+  const o=other(me), now=Date.now();
+  const caps=wow.capsules||[], forMe=caps.filter(c=>c.to===me).sort((a,b)=>a.openAt-b.openAt), byMe=caps.filter(c=>c.from===me).sort((a,b)=>a.openAt-b.openAt);
+  const capCard=c=>{const ready=now>=c.openAt, opened=!!c.openedAt;
+    if(!ready) return `<div class="cap locked"><div class="seal">🔒</div><div><b>${esc(c.title||'Запечатанное письмо')}</b><div class="hint" style="margin:2px 0">От: ${esc(nameOf(c.from))} · откроется ${esc(fdt(c.openAt))}</div><div class="cd" data-cd="${c.openAt}">${cdText(c.openAt)}</div></div></div>`;
+    if(!opened) return `<div class="cap ready"><div class="seal pulse">💌</div><div><b>${esc(c.title||'Письмо из прошлого')}</b><div class="hint" style="margin:2px 0">От: ${esc(nameOf(c.from))} · время пришло!</div><button class="btn pink" data-open="${esc(c.id)}">Открыть письмо</button></div></div>`;
+    return `<div class="cap open"><div class="seal">💖</div><div><b>${esc(c.title||'Письмо')}</b><div class="hint" style="margin:2px 0">От: ${esc(nameOf(c.from))} · написано ${esc(fdt(c.created))}</div><div class="ans">${esc(c.text)}</div></div></div>`};
+  return `<h2>✨ Вау-эффект</h2><p class="hint">Счётчик вашей любви, письма в будущее и карта ваших мест.</p>
+
+  <div class="wowblock" id="wCount"><h3>💞 Мы вместе</h3><div id="cntBox">${cntHTML()}</div>
+   <details class="mini"><summary>${wow.since?'Изменить дату':'Указать дату'}</summary><div class="actions"><input type="datetime-local" id="wSince" value="${esc(wow.since||'')}" style="max-width:260px"><button class="btn" id="wSinceSave">Сохранить</button></div></details></div>
+
+  <div class="wowblock"><h3>⏳ Письма в будущее</h3><p class="hint">Напиши письмо, которое откроется только в выбранный день — в годовщину, день рождения или Новый год. До этого видно лишь запечатанный конверт и обратный отсчёт.</p>
+   ${forMe.length?`<h4>Для тебя</h4>${forMe.map(capCard).join('')}`:`<p class="note">Для тебя пока нет писем в будущее.</p>`}
+   ${byMe.length?`<h4>Ты отправил(а) ${esc(nameOf(o))}</h4>${byMe.map(c=>`<div class="cap mine"><div class="seal">${c.openedAt?'💖':now>=c.openAt?'💌':'🔒'}</div><div><b>${esc(c.title||'Письмо')}</b><div class="hint" style="margin:2px 0">${c.openedAt?'Прочитано '+esc(fdt(c.openedAt)):now>=c.openAt?'Уже можно открыть — ждёт '+esc(nameOf(o)):'Откроется '+esc(fdt(c.openAt))}</div><details class="mini"><summary>Показать текст</summary><div class="ans">${esc(c.text)}</div></details><button class="rm" data-crm="${esc(c.id)}">Удалить</button></div></div>`).join('')}`:''}
+   <details class="mini" id="capForm"><summary class="btn sun" style="display:inline-block">+ Написать письмо в будущее</summary>
+    <div style="display:grid;gap:10px;margin-top:12px">
+     <input type="text" id="cTitle" maxlength="80" placeholder="Заголовок, например: «Открой в нашу годовщину»">
+     <textarea id="cText" maxlength="3000" rows="5" placeholder="Само письмо…"></textarea>
+     <label class="note">Когда открыть:</label>
+     <div class="actions" style="margin:0"><input type="datetime-local" id="cAt" style="max-width:260px">
+      <button class="chip" data-pre="ny">Новый год</button><button class="chip" data-pre="ann">Годовщина</button><button class="chip" data-pre="w">Через неделю</button><button class="chip" data-pre="m">Через месяц</button></div>
+     <div class="actions" style="margin:0"><button class="btn pink" id="cSend">Запечатать и отправить</button><span class="note" id="cNote"></span></div></div></details></div>
+
+  <div class="wowblock"><h3>🗺️ Карта наших мест</h3><p class="hint">Отмечайте места, где было что-то важное. Нажми на сердечко на карте — увидишь историю и фото.</p>
+   <div id="map" class="map"></div>
+   <div class="plist">${(wow.places||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(p=>`<div class="pl"><button class="plgo" data-go="${esc(p.id)}">📍 <b>${esc(p.name)}</b>${p.date?` · ${esc(p.date)}`:''}</button><button class="rm" data-prm="${esc(p.id)}">Удалить</button></div>`).join('')||'<p class="note">Пока ни одного места. Добавьте первое!</p>'}</div>
+   <details class="mini" id="plForm"><summary class="btn sun" style="display:inline-block">+ Добавить место</summary>
+    <div style="display:grid;gap:10px;margin-top:12px">
+     <div class="actions" style="margin:0"><input type="text" id="pQ" placeholder="Адрес или название, например: Минск, парк Горького" style="flex:1"><button class="btn" id="pFind">Найти</button></div>
+     <p class="note" id="pPos">…или просто нажми на нужную точку на карте.</p>
+     <input type="text" id="pName" maxlength="80" placeholder="Как назовём место (например: Наше первое свидание)">
+     <input type="text" id="pDate" maxlength="40" placeholder="Когда (например: 14 февраля 2025)">
+     <textarea id="pStory" maxlength="1500" rows="3" placeholder="Что там было…"></textarea>
+     <label class="note">Фото (необязательно): <input type="file" id="pPhoto" accept="image/*"></label>
+     <div class="actions" style="margin:0"><button class="btn pink" id="pSave">Сохранить место</button><span class="note" id="pNote"></span></div></div></details></div>`;
+}
+
+let leafletP=null;
+function loadLeaflet(){if(window.L)return Promise.resolve();if(leafletP)return leafletP;
+  leafletP=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});return leafletP}
+let pick=null,pickMarker=null;
+const hIcon=c=>L.divIcon({className:'hpin',html:`<span style="color:${c}">❤</span>`,iconSize:[34,34],iconAnchor:[17,30],popupAnchor:[0,-26]});
+async function photoOf(id){if(id in phCache)return phCache[id];try{const s=await db.doc('ph/'+id).get();phCache[id]=s.exists?s.data().d:null}catch(e){phCache[id]=null}return phCache[id]}
+async function initMap(){
+  const el=document.getElementById('map');if(!el)return;
+  try{await loadLeaflet()}catch(e){el.innerHTML='<p class="note" style="padding:20px">Карта не загрузилась. Проверь интернет.</p>';return}
+  if(!document.body.contains(el))return;
+  wowMap=L.map(el,{scrollWheelZoom:false}).setView([53.9,27.56],11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(wowMap);
+  const ps=wow.places||[],mk={};
+  ps.forEach(p=>{const m=L.marker([p.lat,p.lng],{icon:hIcon(COL[p.by]||'#ff2e8a')}).addTo(wowMap);mk[p.id]=m;
+    m.bindPopup(`<div class="pop"><b>${esc(p.name)}</b>${p.date?`<div class="pd">${esc(p.date)}</div>`:''}${p.hasPhoto?`<div class="pimg" data-ph="${esc(p.id)}">Загружаем фото…</div>`:''}${p.story?`<div class="ps">${esc(p.story)}</div>`:''}</div>`,{maxWidth:280});
+    m.on('popupopen',async e=>{const box=e.popup.getElement().querySelector('[data-ph]');if(!box)return;const d=await photoOf(p.id);box.innerHTML=d&&/^data:image\//.test(d)?`<img src="${d}" alt="">`:'';e.popup.update()})});
+  if(ps.length) wowMap.fitBounds(L.latLngBounds(ps.map(p=>[p.lat,p.lng])).pad(.3),{maxZoom:14});
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const m=mk[b.dataset.go];if(m){wowMap.setView(m.getLatLng(),15);m.openPopup();el.scrollIntoView({behavior:'smooth',block:'center'})}});
+  wowMap.on('click',e=>{if(!document.getElementById('plForm').open)document.getElementById('plForm').open=true;setPick(e.latlng.lat,e.latlng.lng,'Точка выбрана на карте ✔')});
+}
+function setPick(lat,lng,msg){pick={lat,lng};if(pickMarker)pickMarker.remove();pickMarker=L.marker([lat,lng],{icon:hIcon('#ffc93c')}).addTo(wowMap);wowMap.setView([lat,lng],Math.max(wowMap.getZoom(),14));$('#pPos').textContent=msg}
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}res(d)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+
+function bindWow(){
+  initMap();
+  const ss=$('#wSinceSave');if(ss)ss.onclick=async()=>{const v=$('#wSince').value;if(!v)return toast('Выбери дату');if(await saveWow({...wow,since:v})){toast('Дата сохранена 💞');burst(40);render()}};
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const n=new Date();let d;
+    if(b.dataset.pre==='ny')d=new Date(n.getFullYear()+1,0,1,0,0);
+    else if(b.dataset.pre==='w')d=new Date(+n+7*864e5);else if(b.dataset.pre==='m'){d=new Date(n);d.setMonth(d.getMonth()+1)}
+    else{if(!wow.since)return toast('Сначала укажите дату «Мы вместе»');d=new Date(wow.since);d.setFullYear(n.getFullYear());if(d<=n)d.setFullYear(n.getFullYear()+1)}
+    const p=x=>String(x).padStart(2,'0');$('#cAt').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`});
+  const cs=$('#cSend');if(cs)cs.onclick=()=>{const text=$('#cText').value.trim(),at=new Date($('#cAt').value).getTime();
+    if(!text)return $('#cNote').textContent='Письмо пустое';if(!at||isNaN(at))return $('#cNote').textContent='Выбери, когда открыть';if(at<=Date.now())return $('#cNote').textContent='Дата должна быть в будущем';
+    ask('Запечатать письмо?',`${nameOf(other(me))} сможет открыть его только ${fdt(at)}.`,async()=>{const c={id:uidn('c'),from:me,to:other(me),title:$('#cTitle').value.trim(),text,openAt:at,created:Date.now(),openedAt:0};
+      if(await saveWow({...wow,capsules:[...(wow.capsules||[]),c]})){toast('Письмо запечатано ✉️');burst(40);render()}})};
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=async()=>{const caps=(wow.capsules||[]).map(c=>c.id===b.dataset.open?{...c,openedAt:Date.now()}:c);burst(110);if(await saveWow({...wow,capsules:caps}))render()});
+  document.querySelectorAll('[data-crm]').forEach(b=>b.onclick=()=>ask('Удалить письмо в будущее?','Его больше не будет.',async()=>{if(await saveWow({...wow,capsules:(wow.capsules||[]).filter(c=>c.id!==b.dataset.crm)}))render()}));
+  document.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>ask('Удалить место с карты?','Вместе с фото.',async()=>{const id=b.dataset.prm;if(await saveWow({...wow,places:(wow.places||[]).filter(p=>p.id!==id)})){try{await db.doc('ph/'+id).delete()}catch(e){}render()}}));
+  const pf=$('#pFind');if(pf)pf.onclick=async()=>{const q=$('#pQ').value.trim();if(!q)return;$('#pPos').textContent='Ищем…';
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ru&q='+encodeURIComponent(q));const j=await r.json();
+      if(!j.length)return $('#pPos').textContent='Не нашли. Попробуй иначе или нажми на карту.';
+      if(!wowMap)return;setPick(+j[0].lat,+j[0].lon,'Нашли: '+j[0].display_name.slice(0,90));if(!$('#pName').value)$('#pName').value=q}catch(e){$('#pPos').textContent='Поиск не сработал — нажми на точку на карте.'}};
+  const pq=$('#pQ');if(pq)pq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pf.click()}};
+  const ps=$('#pSave');if(ps)ps.onclick=async()=>{const name=$('#pName').value.trim();if(!pick)return $('#pNote').textContent='Выбери точку: поиск или клик по карте';if(!name)return $('#pNote').textContent='Назови место';
+    ps.disabled=true;$('#pNote').textContent='Сохраняем…';const id=uidn('p');let hasPhoto=false;const f=$('#pPhoto').files[0];
+    try{if(f){const d=await shrink(f);await db.doc('ph/'+id).set({d});phCache[id]=d;hasPhoto=true}}catch(e){toast('Фото не получилось сохранить')}
+    const p={id,name,date:$('#pDate').value.trim(),story:$('#pStory').value.trim(),lat:+pick.lat.toFixed(6),lng:+pick.lng.toFixed(6),hasPhoto,by:me};
+    if(await saveWow({...wow,places:[...(wow.places||[]),p]})){pick=null;toast('Место добавлено 📍');burst(40);render()}else ps.disabled=false};
+}
+
+function capToast(){if(!me)return;const n=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;if(n)toast('💌 Пришло время открыть письмо из прошлого — вкладка «✨ Вау»')}
 let letters={items:[],seen:{}},lettersOpen=false;
 function unread(){if(!me)return 0;const o=other(me),t=(letters.seen||{})[me]||0;return (letters.items||[]).filter(x=>x.from===o&&x.at>t).length}
 function fmt(t){try{return new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
@@ -320,6 +471,7 @@ function renderLetters(){
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>ask('Удалить письмо?','Его больше не будет видно.',async()=>{const items=(letters.items||[]).filter(x=>x.id!==b.dataset.rm);if(await write('letters/all',{items,seen:{...(letters.seen||{})}})){letters={...letters,items};renderLetters();updLoveBtn()}}));
 }
 async function openLetters(){
+  if(unread())setTimeout(()=>burst(80),250);
   lettersOpen=true;$('#lNote').textContent='';renderLetters();$('#letters').classList.add('on');setTimeout(()=>$('#lText').focus(),50);
   if(unread()){const seen={...(letters.seen||{}),[me]:Date.now()};await write('letters/all',{items:[...(letters.items||[])],seen});letters={...letters,seen};updLoveBtn()}
 }
@@ -330,18 +482,19 @@ $('#lSend').onclick=async()=>{const txt=$('#lText').value.trim();if(!txt)return 
   const items=[...(letters.items||[]),item].slice(-200);
   if(await write('letters/all',{items,seen:{...(letters.seen||{}),[me]:Date.now()}})){letters={items,seen:{...(letters.seen||{}),[me]:Date.now()}};$('#lText').value='';$('#lNote').textContent='Отправлено! '+nameOf(other(me))+' увидит письмо при входе.';renderLetters();updLoveBtn()}};
 
-function onData(){ if(loaded<4) return; updLoveBtn(); if(lettersOpen) renderLetters(); const ae=document.activeElement; if(ae&&ae.tagName==='TEXTAREA'&&me) return; render(); }
+function onData(){ if(loaded<4) return; updLoveBtn(); if(lettersOpen) renderLetters(); const ae=document.activeElement; if(ae&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT')&&me) return; if(me&&tab==='wow'&&document.querySelector('#capForm[open],#plForm[open]')) return; render(); }
 
 (async()=>{
-  const h=location.hash.slice(1); if(['mine','forme','answers'].includes(h)) tab=h;
+  const h=location.hash.slice(1); if(['mine','forme','answers','wow'].includes(h)) tab=h;
   const timer=setTimeout(()=>{if(loaded<4){$('#loading').textContent='Не получается связаться с хранилищем. Проверь, что ты вошёл(ла) в Claude и открыл(а) ссылку, которой поделились.'}},10000);
   db=await claude.use('db'); user=await claude.use('user');
   try{uid=user?await user.id():null}catch(e){uid=null}
   if(!uid) uid=uidLocal();
   if(!db){clearTimeout(timer);$('#app').innerHTML=`<section class="panel big">${heart('#ff2e8a',90)}<h2>Нужно войти</h2><p class="hint">Открой эту страницу, войдя в свой аккаунт Claude, — тогда вопросы будут сохраняться.</p></section>`;return}
   const done=()=>{loaded++;if(loaded===4){clearTimeout(timer);
-    const ss=sess.get(); me=(ss&&sides[ss.side]&&sides[ss.side].hash===ss.hash)?ss.side:null; render();if(me&&unread())setTimeout(()=>toast('Тебя ждёт новое письмо — нажми на конвертик'),600)}};
+    const ss=sess.get(); me=(ss&&sides[ss.side]&&sides[ss.side].hash===ss.hash)?ss.side:null; render();if(me&&unread())setTimeout(()=>toast('Тебя ждёт новое письмо — нажми на конвертик'),600);setTimeout(capToast,1500)}};
   let f1=false,f2=false,f3=false,f4=false;
+  db.doc('wow/main').onSnapshot(s=>{wow=s.exists?{since:'',capsules:[],places:[],...s.data()}:{since:'',capsules:[],places:[]};wowLoaded=true;if(loaded>=4)onData()},()=>{});
   db.doc('letters/all').onSnapshot(s=>{letters=s.exists?{items:[],seen:{},...s.data()}:{items:[],seen:{}};if(!f4){f4=true;done()}else{onData()}},()=>{if(!f4){f4=true;done()}});
   db.doc('pair/sides').onSnapshot(s=>{sides=s.exists?{...s.data()}:{};if(!f1){f1=true;done()}else{{const ss=sess.get();if(me&&(!sides[me]||!ss||sides[me].hash!==ss.hash)){me=null}}onData()}},()=>{if(!f1){f1=true;done()}});
   db.doc('quiz/a').onSnapshot(s=>{quiz.a=s.exists?s.data():null;if(!f2){f2=true;done()}else onData()},()=>{if(!f2){f2=true;done()}});
