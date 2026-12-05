@@ -196,6 +196,8 @@ body{background:transparent}
 .kscores{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}@media(max-width:560px){.kscores{grid-template-columns:1fr}}
 .kbox{text-align:center;border-radius:22px;padding:16px;background:light-dark(#fff3f9,#2b0a26);font-weight:800}.kbox small{display:block;font-weight:600;color:var(--soft);margin-top:4px}
 .krow.ok{background:#d6f7ec44}.krow.bad{background:#ffe0e655}.krow{padding:10px 6px}.kans{margin:4px 0}.kmark{display:flex;gap:8px;flex-wrap:wrap}
+.kqt{font-weight:800;margin-bottom:6px}.kall{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}@media(max-width:560px){.kall{grid-template-columns:1fr}}
+.kv{border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px;opacity:.75}.kv.pick{opacity:1;border-color:var(--pink);background:linear-gradient(90deg,#ff2e8a22,#8b3dff22);font-weight:800}.kst{font-weight:800;font-size:14px}
 </style>
 </head>
 <body>
@@ -692,6 +694,7 @@ function gtxt(t,subj,self){
   const f=FEM[subj];
   t=t.replace(/([а-яё]+)ся\(ась\)/gi,(m,st)=>f?st+'ась':st+'ся');
   t=t.replace(/\(а\)/g,f?'а':'');
+  t=t.replace(/([а-яё]+)ая\(ый\)/gi,(m,st)=>f?st+'ая':st+'ый');
   if(self){t=t.replace(/у него\/неё/gi,'у тебя').replace(/его\/её/gi,'твой').replace(/ему\/ей/gi,'тебе').replace(/он\/она/gi,'ты').replace(/него\/неё/gi,'тебя')}
   else{t=t.replace(/у него\/неё/gi,f?'у неё':'у него').replace(/его\/её/gi,f?'её':'его').replace(/ему\/ей/gi,f?'ей':'ему').replace(/он\/она/gi,f?'она':'он').replace(/него\/неё/gi,f?'неё':'него')}
   return t}
@@ -758,11 +761,12 @@ function knowResults(){
   const pct=s=>s.n?Math.round(s.ok/s.n*100)+'%':'—';
   let h=`<div class="kscores"><div class="kbox"><div class="kscore">${pct(s2)}</div>так ты знаешь ${esc(accN(o))}<small>${s2.n?`${s2.ok} из ${s2.n} — отмечает ${esc(on)}`:`${esc(on)} ещё не проверил${FEM[o]?'а':''}`}</small></div>
    <div class="kbox"><div class="kscore">${pct(s1)}</div>так ${esc(on)} знает тебя<small>${s1.n?`${s1.ok} из ${s1.n} — отмечаешь ты`:'отметь ниже, где угадано'}</small></div></div>`;
-  h+=`<details class="mini" open><summary><b>Что ${esc(on)} ответил${FEM[o]?'а':''} про тебя</b> — отметь, где угадано</summary>${theirD.qids.map(q=>{const g=theirD.guess[q],m=(theirD.mark||{})[q],Q=KB[q];
-    return `<div class="krow ${m===true?'ok':m===false?'bad':''}"><div>${esc(gtxt(Q[0],me,false))}?</div><div class="kans">${esc(on)}: <b>${esc(gtxt(Q[g+1],me,false))}</b></div>
-    <div class="kmark"><button class="chip ${m===true?'on':''}" data-km="${q}" data-kv="1">✅ Угадал${FEM[o]?'а':''}</button><button class="chip ${m===false?'on':''}" data-km="${q}" data-kv="0">❌ Нет</button></div></div>`}).join('')}</details>`;
-  h+=`<details class="mini"><summary><b>Что ты ответил${FEM[me]?'а':''} про ${esc(accN(o))}</b></summary>${mineD.qids.map(q=>{const g=mineD.guess[q],m=(mineD.mark||{})[q],Q=KB[q];
-    return `<div class="krow ${m===true?'ok':m===false?'bad':''}">${m===true?'✅ ':m===false?'❌ ':'⏳ '}${esc(gtxt(Q[0],o,false))}? — <b>${esc(gtxt(Q[g+1],o,false))}</b></div>`}).join('')}</details>`;
+  const opts=(Q,subj,g)=>`<div class="kall">${[0,1,2,3].map(i=>`<div class="kv ${i===g?'pick':''}">${i===g?'👉 ':''}${esc(gtxt(Q[i+1],subj,false))}</div>`).join('')}</div>`;
+  h+=`<details class="mini" open><summary><b>Что ${esc(on)} ответил${FEM[o]?'а':''} про тебя</b> — отметь, где угадано</summary>${theirD.qids.map((q,n)=>{const g=theirD.guess[q],m=(theirD.mark||{})[q],Q=KB[q];
+    return `<div class="krow ${m===true?'ok':m===false?'bad':''}"><div class="kqt">${n+1}. ${esc(gtxt(Q[0],me,false))}?</div>${opts(Q,me,g)}
+    <div class="kmark"><button class="chip ${m===true?'on':''}" data-km="${q}" data-kv="1">✅ Угадал${FEM[o]?'а':''}</button><button class="chip ${m===false?'on':''}" data-km="${q}" data-kv="0">❌ Не угадал${FEM[o]?'а':''}</button></div></div>`}).join('')}</details>`;
+  h+=`<details class="mini"><summary><b>Что ты ответил${FEM[me]?'а':''} про ${esc(accN(o))}</b></summary>${mineD.qids.map((q,n)=>{const g=mineD.guess[q],m=(mineD.mark||{})[q],Q=KB[q];
+    return `<div class="krow ${m===true?'ok':m===false?'bad':''}"><div class="kqt">${n+1}. ${esc(gtxt(Q[0],o,false))}?</div>${opts(Q,o,g)}<div class="kst">${m===true?'✅ '+esc(on)+': угадал'+(FEM[me]?'а':''):m===false?'❌ '+esc(on)+': не угадал'+(FEM[me]?'а':''):'⏳ '+esc(on)+' ещё не отметил'+(FEM[o]?'а':'')}</div></div>`}).join('')}</details>`;
   h+=`<div class="actions" style="justify-content:center"><button class="btn pink" id="kNew">Новый раунд — по 50 новых вопросов</button></div>`;
   return h+knowHist();
 }
