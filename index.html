@@ -193,6 +193,9 @@ body{background:transparent}
 .kscore{font:400 clamp(56px,10vw,90px)/1 Pacifico,cursive;background:linear-gradient(90deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px}
 .kres{border-left:6px solid var(--pink);padding:8px 14px;margin:12px 0;background:light-dark(#fff7fb,#2b0a26);border-radius:14px}.kres h4{margin:4px 0}
 .krow{padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.kscores{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}@media(max-width:560px){.kscores{grid-template-columns:1fr}}
+.kbox{text-align:center;border-radius:22px;padding:16px;background:light-dark(#fff3f9,#2b0a26);font-weight:800}.kbox small{display:block;font-weight:600;color:var(--soft);margin-top:4px}
+.krow.ok{background:#d6f7ec44}.krow.bad{background:#ffe0e655}.krow{padding:10px 6px}.kans{margin:4px 0}.kmark{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -687,11 +690,10 @@ const accN=s=>s==='b'?'Лизу':'Айхана';
 const FEM={a:false,b:true};
 function gtxt(t,subj,self){
   const f=FEM[subj];
-  t=t.replace(/\((а|ась|ый|ая)\)/g,(m,x)=>{if(x==='ась')return f?'ась':'';if(x==='а')return f?'а':'';return m});
-  t=t.replace(/ился\b|ился(?=[^а-я])/g,'ился');
+  t=t.replace(/([а-яё]+)ся\(ась\)/gi,(m,st)=>f?st+'ась':st+'ся');
+  t=t.replace(/\(а\)/g,f?'а':'');
   if(self){t=t.replace(/у него\/неё/gi,'у тебя').replace(/его\/её/gi,'твой').replace(/ему\/ей/gi,'тебе').replace(/он\/она/gi,'ты').replace(/него\/неё/gi,'тебя')}
   else{t=t.replace(/у него\/неё/gi,f?'у неё':'у него').replace(/его\/её/gi,f?'её':'его').replace(/ему\/ей/gi,f?'ей':'ему').replace(/он\/она/gi,f?'она':'он').replace(/него\/неё/gi,f?'неё':'него')}
-  t=t.replace(/соскучился(?!ась)/g,f?'соскучилась':'соскучился');
   return t}
 function knowDoc(s){return know[s]||null}
 function freshQids(n,exclude){const ex=new Set(exclude||[]);let pool=KB.map((_,i)=>i).filter(i=>!ex.has(i));const out=[];
@@ -715,64 +717,76 @@ async function knowPick(s,field,qid,opt){
     know[s]={...know[s],[field]:{...(know[s][field]||{}),[qid]:opt}};}catch(e){toast('Не удалось сохранить');return false}
   return true}
 function knowScore(d){if(!d)return {both:0,ok:0};let both=0,ok=0;(d.qids||[]).forEach(q=>{const k=(d.key||{})[q],g=(d.guess||{})[q];if(k!=null&&g!=null){both++;if(k===g)ok++}});return {both,ok}}
-function knowBadge(){if(!me)return '';const mine=know[me],theirs=know[other(me)];
-  const needSelf=mine?(mine.qids||[]).filter(q=>(mine.key||{})[q]==null).length:50;
-  const needGuess=theirs?(theirs.qids||[]).filter(q=>(theirs.guess||{})[q]==null).length:50;
-  return needSelf||needGuess?'':'✓'}
 function knowVerdict(p){return p>=90?'Вы знаете друг друга как свои пять пальцев 💍':p>=70?'Отличный результат — вы на одной волне 💞':p>=50?'Неплохо! Есть что узнать друг о друге 😉':'Самое время задавать больше вопросов 😄'}
+function knowBadge(){if(!me)return '';const mine=know[other(me)],theirs=know[me];
+  const myLeft=mine?(mine.qids||[]).filter(q=>(mine.guess||{})[q]==null).length:50;
+  const theyDone=theirs&&(theirs.qids||[]).length&&(theirs.qids||[]).every(q=>(theirs.guess||{})[q]!=null);
+  const toMark=theyDone?(theirs.qids||[]).filter(q=>(theirs.mark||{})[q]==null).length:0;
+  return myLeft?'':toMark?'проверь':'✓'}
+function kDone(d){return !!(d&&d.qids&&d.qids.length&&d.qids.every(q=>(d.guess||{})[q]!=null))}
+function kMarkScore(d){let n=0,ok=0;(d&&d.qids||[]).forEach(q=>{const m=(d.mark||{})[q];if(m!=null){n++;if(m)ok++}});return {n,ok}}
 function renderKnow(){
   const o=other(me), on=nameOf(o);
-  const mode=knowTab;
+  const mineD=know[o], theirD=know[me];
+  const both=kDone(mineD)&&kDone(theirD);
   let h=`<h2>🧠 Насколько хорошо ты знаешь ${esc(accN(o))}?</h2>
-  <p class="hint">${esc(on)} отвечает на вопросы про себя, а ты угадываешь. И наоборот: ты отвечаешь про себя — ${esc(on)} угадывает тебя. В раунде 50 вопросов. Если вопрос не про вас — пропусти, вместо него появится новый.</p>
-  <div class="tabs sub"><button class="tab" data-kt="guess" aria-selected="${mode==='guess'}">🎯 Угадываю ${esc(accN(o))}</button><button class="tab" data-kt="self" aria-selected="${mode==='self'}">🙋 Отвечаю про себя</button><button class="tab" data-kt="res" aria-selected="${mode==='res'}">🏆 Результаты</button></div>`;
-  if(mode==='res') return h+knowResults();
-  const subj=mode==='guess'?o:me, field=mode==='guess'?'guess':'key', d=know[subj];
+  <p class="hint">Ты отвечаешь на 50 вопросов про ${esc(accN(o))}, а ${esc(on)} — 50 вопросов про тебя. Когда оба закончат, откроются ответы друг друга: можно отметить, кто где угадал, и обсудить. Если вопрос не про вас — пропусти, появится новый.</p>
+  <div class="tabs sub"><button class="tab" data-kt="guess" aria-selected="${knowTab!=='res'}">🎯 Отвечаю про ${esc(accN(o))}</button><button class="tab" data-kt="res" aria-selected="${knowTab==='res'}">💬 Ответы друг друга${both?'':' 🔒'}</button></div>`;
+  if(knowTab==='res') return h+knowResults();
+  const d=mineD;
   if(!d||!d.qids) return h+`<p class="note">Готовим вопросы…</p>`;
-  const qids=d.qids, done=qids.filter(q=>(d[field]||{})[q]!=null).length;
-  const keyDone=qids.filter(q=>(d.key||{})[q]!=null).length;
-  h+=`<div class="kprog"><div style="width:${done/qids.length*100}%"></div></div><p class="note">Раунд ${d.round||1} · ${done} из ${qids.length}${mode==='guess'?` · ${esc(on)} ответил${FEM[o]?'а':''} про себя на ${keyDone} из ${qids.length}`:''}</p>`;
-  if(knowFb&&knowFb.mode===mode){const f=knowFb;h+=`<div class="kfb ${f.ok===true?'ok':f.ok===false?'bad':'wait'}">${f.ok===true?'✅ Верно!':f.ok===false?`❌ Мимо. Правильно: <b>${esc(f.right)}</b>`:`⏳ Ответ сохранён — проверим, когда ${esc(on)} ответит про себя`}</div>`}
-  const next=qids.find(q=>(d[field]||{})[q]==null);
+  const qids=d.qids, done=qids.filter(q=>(d.guess||{})[q]!=null).length;
+  const pd=theirD&&theirD.qids?theirD.qids.filter(q=>(theirD.guess||{})[q]!=null).length:0;
+  h+=`<div class="kprog"><div style="width:${done/qids.length*100}%"></div></div><p class="note">Раунд ${d.round||1} · ты ответил${FEM[me]?'а':''} на ${done} из ${qids.length} · ${esc(on)} ответил${FEM[o]?'а':''} про тебя на ${pd} из 50</p>`;
+  const next=qids.find(q=>(d.guess||{})[q]==null);
   if(next==null){
-    if(mode==='self') return h+`<div class="kdone">🎉 Ты ответил${FEM[me]?'а':''} про себя на все вопросы! Теперь ${esc(on)} может угадывать.</div>`;
-    const sc=knowScore(d);
-    if(sc.both<qids.length) return h+`<div class="kdone">Все ответы даны! Ждём, пока ${esc(on)} ответит про себя (${keyDone} из ${qids.length}).<br>Сейчас верно: <b>${sc.ok}</b> из ${sc.both}</div>`;
-    const p=Math.round(sc.ok/sc.both*100);
-    return h+`<div class="kdone big"><div class="kscore">${p}%</div>Ты угадал${FEM[me]?'а':''} <b>${sc.ok}</b> из ${sc.both}<br>${knowVerdict(p)}<div class="actions" style="justify-content:center"><button class="btn pink" id="kNew">Новый раунд — 50 новых вопросов</button></div></div>`;
+    return h+`<div class="kdone">🎉 Ты ответил${FEM[me]?'а':''} на все 50 вопросов про ${esc(accN(o))}!<br>${both?`Оба закончили — открой «💬 Ответы друг друга» и сравните.<div class="actions" style="justify-content:center"><button class="btn pink" data-kt="res">Смотреть ответы</button></div>`:`Ждём, пока ${esc(on)} ответит про тебя (${pd} из 50). Потом откроются ответы друг друга.`}</div>`;
   }
-  const q=KB[next], self=mode==='self';
-  const title=gtxt(q[0],subj,self);
-  h+=`<div class="kcard"><div class="klabel">${self?'Про тебя — выбери, как есть на самом деле':'Про '+esc(accN(subj))+' — угадай!'}</div><div class="kq">${esc(title)}${self?'':'?'}</div>
-   <div class="kopts">${[1,2,3,4].map(i=>`<button class="kopt" data-ko="${i-1}" data-kq="${next}">${esc(gtxt(q[i],subj,self))}</button>`).join('')}</div>
-   <button class="kskip" data-kskip="${next}">Это не про ${self?'меня':'нас'} — пропустить ↷</button></div>`;
+  const q=KB[next];
+  h+=`<div class="kcard"><div class="klabel">Про ${esc(accN(o))} · вопрос ${done+1} из ${qids.length}</div><div class="kq">${esc(gtxt(q[0],o,false))}?</div>
+   <div class="kopts">${[1,2,3,4].map(i=>`<button class="kopt" data-ko="${i-1}" data-kq="${next}">${esc(gtxt(q[i],o,false))}</button>`).join('')}</div>
+   <button class="kskip" data-kskip="${next}">Это не про нас — пропустить ↷</button></div>`;
   return h;
 }
 function knowResults(){
   const o=other(me),on=nameOf(o);
-  const row=(s,lbl)=>{const d=know[s];if(!d)return '';const sc=knowScore(d);const p=sc.both?Math.round(sc.ok/sc.both*100):0;
-    const hist=(d.history||[]).slice(-5).reverse().map(x=>`<li>Раунд ${x.round}: ${x.ok} из ${x.total} (${Math.round(x.ok/x.total*100)}%)</li>`).join('');
-    return `<div class="kres"><h4>${lbl}</h4><div class="kbar"><div style="width:${p}%"></div></div><p><b>${sc.ok}</b> верно из ${sc.both} проверенных (${p}%) · раунд ${d.round||1}</p>${hist?`<ul class="note">${hist}</ul>`:''}
-    <details class="mini"><summary>Разбор ответов</summary>${(d.qids||[]).filter(q=>(d.key||{})[q]!=null&&(d.guess||{})[q]!=null).map(q=>{const k=d.key[q],g=d.guess[q],Q=KB[q];return `<div class="krow ${k===g?'ok':'bad'}">${k===g?'✅':'❌'} ${esc(gtxt(Q[0],s,false))}: <b>${esc(gtxt(Q[k+1],s,false))}</b>${k!==g?` <span class="note">(угадано: ${esc(gtxt(Q[g+1],s,false))})</span>`:''}</div>`}).join('')||'<p class="note">Пока нечего разбирать</p>'}</details></div>`};
-  return row(o,`Как ты знаешь ${esc(accN(o))}`)+row(me,`Как ${esc(on)} знает тебя`);
+  const mineD=know[o],theirD=know[me];
+  if(!(kDone(mineD)&&kDone(theirD))){
+    const a=mineD&&mineD.qids?mineD.qids.filter(q=>(mineD.guess||{})[q]!=null).length:0,b=theirD&&theirD.qids?theirD.qids.filter(q=>(theirD.guess||{})[q]!=null).length:0;
+    return `<div class="kdone">🔒 Ответы откроются, когда оба ответят на все 50 вопросов.<br>Ты: <b>${a}</b> из 50 · ${esc(on)}: <b>${b}</b> из 50</div>`+knowHist();}
+  const s1=kMarkScore(theirD),s2=kMarkScore(mineD);
+  const pct=s=>s.n?Math.round(s.ok/s.n*100)+'%':'—';
+  let h=`<div class="kscores"><div class="kbox"><div class="kscore">${pct(s2)}</div>так ты знаешь ${esc(accN(o))}<small>${s2.n?`${s2.ok} из ${s2.n} — отмечает ${esc(on)}`:`${esc(on)} ещё не проверил${FEM[o]?'а':''}`}</small></div>
+   <div class="kbox"><div class="kscore">${pct(s1)}</div>так ${esc(on)} знает тебя<small>${s1.n?`${s1.ok} из ${s1.n} — отмечаешь ты`:'отметь ниже, где угадано'}</small></div></div>`;
+  h+=`<details class="mini" open><summary><b>Что ${esc(on)} ответил${FEM[o]?'а':''} про тебя</b> — отметь, где угадано</summary>${theirD.qids.map(q=>{const g=theirD.guess[q],m=(theirD.mark||{})[q],Q=KB[q];
+    return `<div class="krow ${m===true?'ok':m===false?'bad':''}"><div>${esc(gtxt(Q[0],me,false))}?</div><div class="kans">${esc(on)}: <b>${esc(gtxt(Q[g+1],me,false))}</b></div>
+    <div class="kmark"><button class="chip ${m===true?'on':''}" data-km="${q}" data-kv="1">✅ Угадал${FEM[o]?'а':''}</button><button class="chip ${m===false?'on':''}" data-km="${q}" data-kv="0">❌ Нет</button></div></div>`}).join('')}</details>`;
+  h+=`<details class="mini"><summary><b>Что ты ответил${FEM[me]?'а':''} про ${esc(accN(o))}</b></summary>${mineD.qids.map(q=>{const g=mineD.guess[q],m=(mineD.mark||{})[q],Q=KB[q];
+    return `<div class="krow ${m===true?'ok':m===false?'bad':''}">${m===true?'✅ ':m===false?'❌ ':'⏳ '}${esc(gtxt(Q[0],o,false))}? — <b>${esc(gtxt(Q[g+1],o,false))}</b></div>`}).join('')}</details>`;
+  h+=`<div class="actions" style="justify-content:center"><button class="btn pink" id="kNew">Новый раунд — по 50 новых вопросов</button></div>`;
+  return h+knowHist();
 }
+function knowHist(){const d=know[other(me)];const hs=(d&&d.history||[]).slice(-5).reverse();
+  return hs.length?`<h4>Прошлые раунды</h4><ul class="note">${hs.map(x=>`<li>Раунд ${x.round}: ты знаешь ${esc(accN(other(me)))} на ${x.p}% · ${esc(nameOf(other(me)))} знает тебя на ${x.q}%</li>`).join('')}</ul>`:''}
 function bindKnow(){
-  document.querySelectorAll('[data-kt]').forEach(b=>b.onclick=()=>{knowTab=b.dataset.kt;knowFb=null;render()});
-  const subj=knowTab==='guess'?other(me):me;
-  if(knowTab!=='res'&&!(know[subj]&&know[subj].qids))ensureKnow(subj).then(render);
+  document.querySelectorAll('[data-kt]').forEach(b=>b.onclick=()=>{knowTab=b.dataset.kt;render()});
+  const o=other(me);
+  [o,me].forEach(s=>{if(!(know[s]&&know[s].qids))ensureKnow(s).then(render)});
   document.querySelectorAll('[data-ko]').forEach(b=>b.onclick=async()=>{
-    const qid=+b.dataset.kq,opt=+b.dataset.ko,field=knowTab==='guess'?'guess':'key';
+    const qid=+b.dataset.kq,opt=+b.dataset.ko;
     document.querySelectorAll('.kopt').forEach(x=>x.disabled=true);b.classList.add('sel');
-    if(!(await knowPick(subj,field,qid,opt)))return render();
-    if(field==='guess'){const k=(know[subj].key||{})[qid];knowFb={mode:'guess',ok:k==null?null:k===opt,right:k!=null?gtxt(KB[qid][k+1],subj,false):''};if(k===opt)burst(30)}
-    else knowFb=null;
-    render()});
-  document.querySelectorAll('[data-kskip]').forEach(b=>b.onclick=()=>{knowFb=null;knowSkip(subj,+b.dataset.kskip)});
-  const kn=$('#kNew');if(kn)kn.onclick=()=>ask('Начать новый раунд?','Будет 50 новых вопросов. Результат этого раунда сохранится в истории.',async()=>{
-    const d=know[subj],sc=knowScore(d);let used=[...new Set([...(d.used||[]),...d.qids])];let qids=freshQids(50,used);
-    if(qids.length<50){used=[...d.qids];qids=freshQids(50,used)}
-    const nd={qids,key:{},guess:{},skipped:[],used:[...new Set([...used,...qids])].slice(-140),round:(d.round||1)+1,history:[...(d.history||[]),{round:d.round||1,ok:sc.ok,total:sc.both,at:Date.now()}].slice(-30)};
-    try{await db.doc('know/'+subj).set(nd);know[subj]=nd;knowFb=null;burst(60);render()}catch(e){toast('Не удалось начать раунд')}});
+    await knowPick(o,'guess',qid,opt);
+    if(kDone(know[o])) burst(kDone(know[me])?120:60);
+    setTimeout(render,180)});
+  document.querySelectorAll('[data-kskip]').forEach(b=>b.onclick=()=>knowSkip(o,+b.dataset.kskip));
+  document.querySelectorAll('[data-km]').forEach(b=>b.onclick=async()=>{const v=b.dataset.kv==='1';if(await knowPick(me,'mark',+b.dataset.km,v)){if(v)burst(20);render()}});
+  const kn=$('#kNew');if(kn)kn.onclick=()=>ask('Начать новый раунд?','У обоих будет по 50 новых вопросов. Итог этого раунда сохранится в истории.',async()=>{
+    const s1=kMarkScore(know[me]),s2=kMarkScore(know[o]);const p=s2.n?Math.round(s2.ok/s2.n*100):0,qq=s1.n?Math.round(s1.ok/s1.n*100):0;
+    for(const s of [o,me]){const d=know[s]||{};let used=[...new Set([...(d.used||[]),...(d.qids||[])])];let qids=freshQids(50,used);if(qids.length<50){used=[...(d.qids||[])];qids=freshQids(50,used)}
+      const hist=[...(d.history||[]),s===o?{round:d.round||1,p,q:qq,at:Date.now()}:{round:d.round||1,p:qq,q:p,at:Date.now()}].slice(-30);
+      const nd={qids,guess:{},mark:{},skipped:[],used:[...new Set([...used,...qids])].slice(-140),round:(d.round||1)+1,history:hist};
+      try{await db.doc('know/'+s).set(nd);know[s]=nd}catch(e){toast('Не удалось начать раунд');return}}
+    knowTab='guess';burst(60);render()});
 }
 
 function capToast(){if(!me)return;const n=(wow.capsules||[]).filter(c=>c.to===me&&!c.openedAt&&Date.now()>=c.openAt).length;if(n)toast('💌 Пришло время открыть письмо из прошлого — вкладка «✨ Вау»')}
